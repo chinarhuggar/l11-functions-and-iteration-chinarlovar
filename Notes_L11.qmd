@@ -2,7 +2,7 @@
 title: "L11 Notes"
 subtitle: "Data Science 1 with R (STAT 301-1)"
 author: "Zalal Ahmad"
-pagetitle: "L11 Zalal Ahmad"
+pagetitle: "L11 Notes Zalal Ahmad"
 date: today
 
 format:
@@ -34,6 +34,72 @@ name_of_fun <- function(num1, num2){
 }
 
 name_of_fun(num1 = 5, num2 = 8)
+```
+
+This time let's calculate range of a vector
+```{r}
+
+vec_range <- function(x){
+  max(x) - min(x)
+}
+#prints last object in the brackets
+vec_range(x = c(1, 2, 3 ,4))
+
+```
+
+### Example with data 
+
+Write a function that computes the average of a variable from a data set
+
+```{r}
+my_data <- tibble( 
+  temp = c(30, 40, 50), 
+  day = c("Mon", "Tue", "Wed"), 
+  snow = c(12, 0, 0)
+  )
+
+# if you want to use a variable within a dataset 
+# you need to use {{name _object}}
+
+my_avg <- function(data, var){
+  data |> 
+    summarize(mean = mean({{var}}, na.rm = TRUE))
+} 
+
+my_avg(my_data, temp)
+```
+
+When using quoted variables, like "temp", need to use !!sym() function
+```{r}
+my_avg_again <- function(random, nonsense){ 
+  random |> 
+    summarize(mean = mean(!!sym(nonsense), na.rm = TRUE))
+}
+
+my_avg_again(my_data, "temp")
+```
+
+```{r}
+
+plot_and_avg <- function(data, var, color = "white", bins = 30){
+  data_mean <- data |> 
+    summarize(mean = mean({{var}}, na.rm = TRUE))
+  
+  data_mean 
+  
+  data_plot <- ggplot(data, aes(x = {{var}})) + 
+    geom_histogram(color = color, bins = bins)
+  
+  data_plot 
+  
+  return(list(data_mean, data_plot))
+
+} 
+
+my_results <- plot_and_avg(my_data, temp, bins = 3) 
+
+my_results[[1]] # first object: mean 
+my_results[[2]] # second object: plot
 ```
 
 
