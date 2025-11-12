@@ -43,6 +43,7 @@ Datasets referenced in this lab are from the `palmerpenguins` and `mpg` packages
 #| label: load-pkgs-data
 
 library(tidyverse)
+library(palmerpenguins)
 
 ```
 
@@ -70,7 +71,10 @@ round(x / sum(x, na.rm = TRUE) * 100, 1)
 ## Solution
 
 Function 1)
-```{r}
+
+```{r} 
+#| code-fold: TRUE
+
 numbers <- c(170, 180, 190, NA, NA)
 
 
@@ -87,6 +91,8 @@ na_prop(numbers)
 Function 2) 
 
 ```{r}
+#| code-fold: TRUE
+
 numbers <- c(170, 180, 190, NA, NA)
 
 find_value_over_total <- function(vector){
@@ -101,6 +107,8 @@ find_value_over_total(numbers)
 Function 3) 
 
 ```{r}
+#| code-fold: TRUE
+
 numbers <- c(170, 180, 190, NA, NA)
 
 percentage_to_tenth_of_value_over_total  <- function(vector){
@@ -179,7 +187,17 @@ Test your function using the `penguins` dataset and a variable of your choice.
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+missing_observations_num <- function(data, x){
+  data |> 
+    summarize(sum = sum(is.na({{x}})))
+} 
+
+missing_observations_num(penguins, bill_depth_mm) 
+missing_observations_num(penguins, flipper_length_mm)
+missing_observations_num(penguins, body_mass_g)
+```
+
 
 :::
 
@@ -193,7 +211,17 @@ Test your function using the `penguins` dataset and an x and y variable of your 
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+scatterplot <- function(data, x, y){
+  data |> 
+    ggplot(aes(x = {{x}}, y = {{y}})) + 
+    geom_point()
+} 
+
+scatterplot(penguins, bill_depth_mm, bill_length_mm)
+
+```
+
 
 :::
 
@@ -208,7 +236,14 @@ b) compute the `mean` of every numeric column of `penguins`.
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+A)
+```{r}
+
+penguins |>
+  summarise(across(everything(), n_distinct))
+  
+```
+
 
 :::
 
