@@ -240,8 +240,15 @@ A)
 ```{r}
 
 penguins |>
-  summarise(across(everything(), n_distinct))
+  summarize(across(everything(), n_distinct))
   
+```
+
+B) 
+```{r}
+
+penguins|> 
+  summarize(across(.cols = where(is.numeric), ~ mean(.x, na.rm = TRUE)))
 ```
 
 

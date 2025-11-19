@@ -101,6 +101,113 @@ my_results <- plot_and_avg(my_data, temp, bins = 3)
 my_results[[1]] # first object: mean 
 my_results[[2]] # second object: plot
 ```
+## across() 
+
+Faster than loops 
+
+Apply the same transformation/function to multiple columns. 
+
+Mainly going to be uesd in mutate or summarize. 
+
+- specify columns to transform/compute. (Can use any function that you would use with in select: any_of/starts_with/where/everything) 
+
+- then function to apply. 
+
+
+### convert character variables to factors 
+
+```{r}
+mpg_clean1 <- mpg |> 
+  mutate(across(where(is.character), factor)) 
+
+# can specify columns 
+mpg_clean2 <- mpg |> 
+  mutate(across(c(cyl, drv, class), factor)) 
+
+```
+
+## use an actual function 
+
+```{r}
+mpg_round1 <- mpg |> 
+  mutate(
+    across(c(cty, hwy),
+           function(x){round(x, digits = -1)}
+           )
+  ) 
+
+mpg_round2 <- mpg |> 
+  mutate(
+    across(c(cty, hwy),
+           ~ round(.x, digits = -1)
+           )
+  )
+```
+
+## map 
+
+Faster than loops; more readable code; allows for parallel processing 
+- first argument is a list or vector 
+- then a function
+
+
+```{r}
+# create a boxplot for all numeric variables in penguins dataset 
+library(palmerpenguins) 
+
+penguin_num <- penguins |> 
+  select(where(is.numeric))
+
+num_var_alt <- colnames(penguin_num)
+
+num_var <- c("bill_length_mm", "flipper_length_mm", "bill_depth_mm", "body_mass_g") 
+
+my_boxplots <- map(num_var, 
+    function(x){
+      ggplot(penguins, aes(x = !!sym(x))) + 
+        geom_boxplot() + 
+        theme_minimal()
+    }) 
+
+#stored  object is a list ^ 
+my_boxplots[[1]]
+
+```
+
+## for loops 
+
+Anything you can do with across()/map() could also be done in a for() loop. 
+
+```{r}
+
+num_var <- c("bill_length_mm", "flipper_length_mm", "bill_depth_mm", "body_mass_g") 
+
+#typically store objects from loop in a list
+# initialize empty object
+plot_list <- list()
+
+# loop through "words"
+for(var in num_var){ 
+  plot_list[[var]] <- ggplot(penguins, aes(x = !!sym(var))) + 
+    geom_boxplot() + 
+    theme_minimal()
+}
+
+plot_list
+
+plot_list[["bill_length_mm"]]
+
+# loop through numbers/iterations 
+
+for(i in 1:length(num_var)){
+   plot_list[[i]] <- ggplot(penguins, aes(x = !!sym(num_var[i]))) + 
+    geom_boxplot() + 
+    theme_minimal()
+}
+
+plot_list
+```
+
 
 
 ::: {.callout-tip icon=false}
