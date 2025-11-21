@@ -130,6 +130,7 @@ Write a function that returns how old you are in years, given your birthday (as 
 ## Solution
 
 ```{r}
+#| code-fold: TRUE
 
 how_old_are_you <- function(birthday){
   age = (ymd(birthday) %--% today())/years(1) 
@@ -156,6 +157,8 @@ Test your function using the `penguins` dataset and a numeric variable of your c
 ## Solution
 
 ```{r}
+#| code-fold: TRUE  
+
 data2 <- tibble( 
   temp = c(30, 40, 50), 
   day = c("Mon", "Tue", "Wed"), 
@@ -188,6 +191,8 @@ Test your function using the `penguins` dataset and a variable of your choice.
 ## Solution
 
 ```{r}
+#| code-fold: TRUE 
+
 missing_observations_num <- function(data, x){
   data |> 
     summarize(sum = sum(is.na({{x}})))
@@ -212,6 +217,8 @@ Test your function using the `penguins` dataset and an x and y variable of your 
 ## Solution
 
 ```{r}
+#| code-fold: TRUE  
+
 scatterplot <- function(data, x, y){
   data |> 
     ggplot(aes(x = {{x}}, y = {{y}})) + 
@@ -238,6 +245,7 @@ b) compute the `mean` of every numeric column of `penguins`.
 
 A)
 ```{r}
+#| code-fold: TRUE 
 
 penguins |>
   summarize(across(everything(), n_distinct))
@@ -246,6 +254,7 @@ penguins |>
 
 B) 
 ```{r}
+#| code-fold: TRUE  
 
 penguins|> 
   summarize(across(.cols = where(is.numeric), ~ mean(.x, na.rm = TRUE)))
@@ -265,7 +274,23 @@ b) compute the `mean` of every numeric column in `penguins`.
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+A) 
+
+```{r}
+#| code-fold: TRUE  
+
+penguins |>
+  map_int(n_distinct)
+```
+
+B) 
+```{r}
+#| code-fold: TRUE 
+
+penguins |>
+  select(where(is.numeric)) |>
+  map_dbl(mean, na.rm = TRUE)
+```
 
 :::
 
@@ -296,7 +321,36 @@ Output the results as a nicely formatted html table.
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r} 
+#| code-fold: TRUE 
+
+statistics <- function(data, var){
+  data |>
+    summarize(
+      mean  = mean({{var}}, na.rm = TRUE),
+      sd    = sd({{var}}, na.rm = TRUE),
+      count = n()
+    )
+}
+
+numeric_cols <- names(penguins)[sapply(penguins, is.numeric)]
+
+results <- list()
+
+for (col in numeric_cols) {
+  var_2 <- sym(col)                     
+  results[[col]] <- statistics(penguins, !!var_2) 
+}
+
+
+final_results <- bind_rows(results, .id = "variable")
+
+final_results |>
+knitr::kable(
+  caption = "statistics"
+)
+```
+
 
 :::
 
@@ -309,7 +363,44 @@ Hint: need to determine if a variable is numeric or categorical to determine the
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE 
+
+if (!dir.exists("plots")) {
+  dir.create("plots")
+}
+
+for (col in names(penguins)) {
+  
+  p <- NULL   
+
+  if (is.numeric(penguins[[col]])) {
+    
+    p <- ggplot(penguins, aes(x = .data[[col]])) +
+      geom_histogram(bins = 30, fill = "skyblue", color = "black") +
+      labs(title = paste("Distribution of", col),
+           x = col, y = "Count")
+    
+  } else {
+    
+    p <- ggplot(penguins, aes(x = .data[[col]])) +
+      geom_bar(fill = "indianred3", color = "black") +
+      labs(title = paste("Count Plot of", col),
+           x = col, y = "Count")
+  }
+  
+  print(p)
+  
+  ggsave(
+    filename = paste0("plots/", col, ".png"),
+    plot = p,
+    width = 6, height = 4, dpi = 300
+  )
+}
+
+
+```
+
 
 :::
 
@@ -320,7 +411,21 @@ Determine which variables in the `mpg` dataset should be factors and convert the
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE 
+
+mpg_new <- mpg
+
+factor_vars <- c("manufacturer", "model", "trans", "drv", "fl", "class", "year", "cyl")
+
+for(col in factor_vars) {
+  mpg_new[[col]] <- as.factor(mpg_new[[col]])
+}
+
+str(mpg_new)
+
+```
+
 
 :::
 
@@ -337,7 +442,40 @@ b) Write a for loop that will load the files into a single data frame.
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+A)
+```{r} 
+#| code-fold: TRUE 
+
+files <- dir("data/", pattern = "\\.csv$", full.names = TRUE)
+files
+
+file_list <- list()
+
+for (i in seq_along(files)) {
+  file_list[[i]] <- read.csv(files[i])
+}
+
+names(file_list) <- basename(files)
+
+str(file_list)
+
+```
+
+B)
+```{r}
+#| code-fold: TRUE 
+
+all_data <- data.frame()
+
+for (i in seq_along(files)) {
+  df <- read.csv(files[i])
+  all_data <- rbind(all_data, df)
+}
+
+str(all_data)
+
+```
+
 
 :::
 
@@ -356,6 +494,35 @@ Use the `across()` function to compute the mean, standard deviation, and count e
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+
+penguins_summary <- penguins |>
+  summarize(
+    across(
+      .cols = where(is.numeric),
+      .fns = list(
+        mean  = ~ mean(.x, na.rm = TRUE),
+        sd    = ~ sd(.x, na.rm = TRUE),
+        count = ~ n()
+      )
+    )
+  )
+
+penguin_pivot <- penguins_summary |>
+  pivot_longer(
+    cols = everything(),
+    names_to = c("variable", "stat"),
+    names_pattern = "(.*)_(mean|sd|count)$",
+    values_to = "value"
+  ) |>
+  pivot_wider(
+    names_from = stat,
+    values_from = value
+  )
+
+penguin_pivot |> 
+  knitr::kable()
+```
+
 
 :::
