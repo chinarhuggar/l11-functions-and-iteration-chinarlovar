@@ -73,7 +73,6 @@ round(x / sum(x, na.rm = TRUE) * 100, 1)
 Function 1)
 
 ```{r} 
-#| code-fold: TRUE
 
 numbers <- c(170, 180, 190, NA, NA)
 
@@ -91,7 +90,6 @@ na_prop(numbers)
 Function 2) 
 
 ```{r}
-#| code-fold: TRUE
 
 numbers <- c(170, 180, 190, NA, NA)
 
@@ -107,7 +105,6 @@ find_value_over_total(numbers)
 Function 3) 
 
 ```{r}
-#| code-fold: TRUE
 
 numbers <- c(170, 180, 190, NA, NA)
 
@@ -130,7 +127,6 @@ Write a function that returns how old you are in years, given your birthday (as 
 ## Solution
 
 ```{r}
-#| code-fold: TRUE
 
 how_old_are_you <- function(birthday){
   age = (ymd(birthday) %--% today())/years(1) 
@@ -157,13 +153,6 @@ Test your function using the `penguins` dataset and a numeric variable of your c
 ## Solution
 
 ```{r}
-#| code-fold: TRUE  
-
-data2 <- tibble( 
-  temp = c(30, 40, 50), 
-  day = c("Mon", "Tue", "Wed"), 
-  snow = c(12, 0, 0)
-)
 
 statistics <- function(data, var){
   stat_things <- data|>
@@ -175,7 +164,8 @@ statistics <- function(data, var){
   return(stat_things)
 } 
 
-statistics(data2, temp)
+statistics(penguins, bill_length_mm) |> 
+  knitr::kable()
 ```
 
 
@@ -191,16 +181,14 @@ Test your function using the `penguins` dataset and a variable of your choice.
 ## Solution
 
 ```{r}
-#| code-fold: TRUE 
 
 missing_observations_num <- function(data, x){
   data |> 
     summarize(sum = sum(is.na({{x}})))
 } 
 
-missing_observations_num(penguins, bill_depth_mm) 
-missing_observations_num(penguins, flipper_length_mm)
-missing_observations_num(penguins, body_mass_g)
+missing_observations_num(penguins, bill_depth_mm) |> 
+  knitr::kable()
 ```
 
 
@@ -217,15 +205,19 @@ Test your function using the `penguins` dataset and an x and y variable of your 
 ## Solution
 
 ```{r}
-#| code-fold: TRUE  
 
 scatterplot <- function(data, x, y){
   data |> 
     ggplot(aes(x = {{x}}, y = {{y}})) + 
-    geom_point()
+    geom_jitter() + 
+    geom_smooth(method = "lm", se = FALSE) +
+    labs(
+      title = paste("Scatterplot of", as_label(enquo(y)), 
+                    "vs", as_label(enquo(x)))
+    )
 } 
 
-scatterplot(penguins, bill_depth_mm, bill_length_mm)
+scatterplot(penguins, flipper_length_mm, body_mass_g)
 
 ```
 
@@ -245,19 +237,20 @@ b) compute the `mean` of every numeric column of `penguins`.
 
 A)
 ```{r}
-#| code-fold: TRUE 
 
 penguins |>
-  summarize(across(everything(), n_distinct))
+  summarize(across(everything(), n_distinct)) |> 
+  knitr::kable()
   
 ```
 
 B) 
 ```{r}
-#| code-fold: TRUE  
 
 penguins|> 
-  summarize(across(.cols = where(is.numeric), ~ mean(.x, na.rm = TRUE)))
+  summarize(across(.cols = where(is.numeric), ~ mean(.x, na.rm = TRUE))) |> 
+  knitr::kable()
+  
 ```
 
 
@@ -277,19 +270,19 @@ b) compute the `mean` of every numeric column in `penguins`.
 A) 
 
 ```{r}
-#| code-fold: TRUE  
 
 penguins |>
-  map_int(n_distinct)
+  map_int(n_distinct) |> 
+  knitr::kable()
 ```
 
 B) 
 ```{r}
-#| code-fold: TRUE 
 
 penguins |>
   select(where(is.numeric)) |>
-  map_dbl(mean, na.rm = TRUE)
+  map_dbl(mean, na.rm = TRUE) |> 
+  knitr::kable()
 ```
 
 :::
@@ -322,7 +315,6 @@ Output the results as a nicely formatted html table.
 ## Solution
 
 ```{r} 
-#| code-fold: TRUE 
 
 statistics <- function(data, var){
   data |>
@@ -333,22 +325,20 @@ statistics <- function(data, var){
     )
 }
 
-numeric_cols <- names(penguins)[sapply(penguins, is.numeric)]
+numeric_cols <- c("bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "year")
 
 results <- list()
 
-for (col in numeric_cols) {
-  var_2 <- sym(col)                     
-  results[[col]] <- statistics(penguins, !!var_2) 
+for (i in numeric_cols) {
+  var_2 <- sym(i)                     
+  results[[i]] <- statistics(penguins, !!var_2) 
 }
 
 
 final_results <- bind_rows(results, .id = "variable")
 
 final_results |>
-knitr::kable(
-  caption = "statistics"
-)
+knitr::kable()
 ```
 
 
@@ -385,7 +375,7 @@ for (col in names(penguins)) {
     
     p <- ggplot(penguins, aes(x = .data[[col]])) +
       geom_bar(fill = "indianred3", color = "black") +
-      labs(title = paste("Count Plot of", col),
+      labs(title = paste("Count of", col),
            x = col, y = "Count")
   }
   
@@ -393,8 +383,7 @@ for (col in names(penguins)) {
   
   ggsave(
     filename = paste0("plots/", col, ".png"),
-    plot = p,
-    width = 6, height = 4, dpi = 300
+    plot = p
   )
 }
 
@@ -412,7 +401,6 @@ Determine which variables in the `mpg` dataset should be factors and convert the
 ## Solution
 
 ```{r}
-#| code-fold: TRUE 
 
 mpg_new <- mpg
 
@@ -444,7 +432,6 @@ b) Write a for loop that will load the files into a single data frame.
 
 A)
 ```{r} 
-#| code-fold: TRUE 
 
 files <- dir("data/", pattern = "\\.csv$", full.names = TRUE)
 files
@@ -463,7 +450,6 @@ str(file_list)
 
 B)
 ```{r}
-#| code-fold: TRUE 
 
 all_data <- data.frame()
 
@@ -495,6 +481,7 @@ Use the `across()` function to compute the mean, standard deviation, and count e
 ## Solution
 
 ```{r}
+#| code-fold: TRUE
 
 penguins_summary <- penguins |>
   summarize(

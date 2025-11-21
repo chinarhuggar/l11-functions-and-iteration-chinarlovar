@@ -82,34 +82,215 @@ how_old_are_you <- function(birthday){
 
 my_birthday <- "2002-12-14" 
 
+how_old_are_you(my_birthday) 
+
+# final 
+
+how_old_are_you <- function(birthday){
+  age = (ymd(birthday) %--% today())/years(1) 
+  
+  age
+} 
+
+my_birthday <- "2002-12-14" 
+
 how_old_are_you(my_birthday)
 
 # Ex 3: 
 
-data1 <- my_data <- tibble( 
-  temp = c(30, 40, 50), 
-  day = c("Mon", "Tue", "Wed"), 
-  snow = c(12, 0, 0)
-)
-
-data2 <- tibble( 
-  temp = c(30, 40, 50), 
-  day = c("Mon", "Tue", "Wed"), 
-  snow = c(12, 0, 0)
-)
-
 statistics <- function(data, var){
   stat_things <- data|>
-  summarize(mean = mean({{var}}, na.rm = TRUE),
-            sd = sd({{var}}, na.rm = TRUE),
-            count = n()
-  )
-
+    summarize(mean = mean({{var}}, na.rm = TRUE),
+              sd = sd({{var}}, na.rm = TRUE),
+              count = n()
+    )
+  
   return(stat_things)
 } 
 
-statistics(data2, temp)
+statistics(penguins, bill_length_mm) |> 
+  knitr::kable()
 
 
+# Ex 4: 
+
+missing_observations_num <- function(data, x){
+  data |> 
+    summarize(sum = sum(is.na({{x}})))
+} 
+
+missing_observations_num(penguins, bill_depth_mm) |> 
+  knitr::kable() 
+
+# Ex 5: 
+
+scatterplot <- function(data, x, y){
+  data |> 
+    ggplot(aes(x = {{x}}, y = {{y}})) + 
+    geom_jitter() + 
+    geom_smooth(method = "lm", se = FALSE) +
+    labs(
+      title = paste("Scatterplot of", as_label(enquo(y)), 
+                    "vs", as_label(enquo(x)))
+    )
+} 
+
+scatterplot(penguins, flipper_length_mm, body_mass_g) 
+
+# Ex 6: 
+
+# A)
+
+penguins |>
+  summarize(across(everything(), n_distinct)) |> 
+  knitr::kable()
+
+# B) 
+
+penguins|> 
+  summarize(across(.cols = where(is.numeric), ~ mean(.x, na.rm = TRUE))) |> 
+  knitr::kable()
+
+# Ex 7: 
+
+A) 
+
+penguins |>
+  map_int(n_distinct) |> 
+  knitr::kable()
 
 
+B) 
+
+penguins |>
+  select(where(is.numeric)) |>
+  map_dbl(mean, na.rm = TRUE) |> 
+  knitr::kable()
+
+# Ex 8: 
+
+statistics <- function(data, var){
+  data |>
+    summarize(
+      mean  = mean({{var}}, na.rm = TRUE),
+      sd    = sd({{var}}, na.rm = TRUE),
+      count = n()
+    )
+}
+
+numeric_cols <- c("bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "year")
+
+results <- list()
+
+for (i in numeric_cols) {
+  var_2 <- sym(i)                     
+  results[[i]] <- statistics(penguins, !!var_2) 
+}
+
+
+final_results <- bind_rows(results, .id = "variable")
+
+final_results |>
+  knitr::kable() 
+
+# Ex 9: 
+
+if (!dir.exists("plots")) {
+  dir.create("plots")
+}
+
+for (col in names(penguins)) {
+  
+  p <- NULL   
+  
+  if (is.numeric(penguins[[col]])) {
+    
+    p <- ggplot(penguins, aes(x = .data[[col]])) +
+      geom_histogram(bins = 30, fill = "skyblue", color = "black") +
+      labs(title = paste("Distribution of", col),
+           x = col, y = "Count")
+    
+  } else {
+    
+    p <- ggplot(penguins, aes(x = .data[[col]])) +
+      geom_bar(fill = "indianred3", color = "black") +
+      labs(title = paste("Count of", col),
+           x = col, y = "Count")
+  }
+  
+  print(p)
+  
+  ggsave(
+    filename = paste0("plots/", col, ".png"),
+    plot = p
+  )
+} 
+
+# Ex 10: 
+
+mpg_new <- mpg
+
+factor_vars <- c("manufacturer", "model", "trans", "drv", "fl", "class", "year", "cyl")
+
+for(col in factor_vars) {
+  mpg_new[[col]] <- as.factor(mpg_new[[col]])
+}
+
+str(mpg_new) 
+
+# Ex 11: 
+
+#A) 
+
+files <- dir("data/", pattern = "\\.csv$", full.names = TRUE)
+files
+
+file_list <- list()
+
+for (i in seq_along(files)) {
+  file_list[[i]] <- read.csv(files[i])
+}
+
+names(file_list) <- basename(files)
+
+str(file_list)
+ 
+#B) 
+
+all_data <- data.frame()
+
+for (i in seq_along(files)) {
+  df <- read.csv(files[i])
+  all_data <- rbind(all_data, df)
+}
+
+str(all_data) 
+
+# Grad Challenge 
+
+penguins_summary <- penguins |>
+  summarize(
+    across(
+      .cols = where(is.numeric),
+      .fns = list(
+        mean  = ~ mean(.x, na.rm = TRUE),
+        sd    = ~ sd(.x, na.rm = TRUE),
+        count = ~ n()
+      )
+    )
+  )
+
+penguin_pivot <- penguins_summary |>
+  pivot_longer(
+    cols = everything(),
+    names_to = c("variable", "stat"),
+    names_pattern = "(.*)_(mean|sd|count)$",
+    values_to = "value"
+  ) |>
+  pivot_wider(
+    names_from = stat,
+    values_from = value
+  )
+
+penguin_pivot |> 
+  knitr::kable()
